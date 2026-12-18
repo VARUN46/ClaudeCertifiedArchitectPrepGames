@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Architect's Trial — Free World Quest</title>
+<meta name="claude:search" content="A free-roam 2D medieval kingdom for the Claude Certified Architect Professional exam. Eight unique themed regions, each with five scattered concept tablets and a trial altar, plus a dragon keep. Single HTML file with canvas graphics.">
+<style>
+:root{--ink:#2b2116;--mute:#6b5a40;--gold:#b98422;--blood:#9d2634;--lapis:#25408f;--ok:#2f6b3a;--line:#b9a77f;--night:#10131a}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(circle at 50% -10%,#2a3444,#10131a 68%);color:#eee6d2;font-family:Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;line-height:1.5;display:flex;justify-content:center}
+#app{width:min(1120px,100%);padding:12px 12px 22px}
+#hud{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;border-bottom:3px double var(--gold);padding-bottom:9px}
+.brand{display:flex;align-items:center;gap:10px}
+.crest{display:grid;place-items:center;width:38px;height:38px;border:2px solid var(--gold);border-radius:50%;background:linear-gradient(#3d4659,#1c212b);font-size:20px;color:#f0cf7a}
+h1{font-size:1.25rem;margin:0;font-variant:small-caps;letter-spacing:.03em}
+#subtitle{display:block;color:#a9a08c;font-size:.82rem}
+.stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.92rem}
+.hearts{color:#e46a76;letter-spacing:2px}.hearts.dim{opacity:.5}
+.gold{color:#e6bb58;font-weight:bold}.progress{color:#a9a08c}
+.hudbtn{background:#202632;color:#efe4c8;border:2px solid #7c6a49;border-radius:5px;padding:5px 11px;font:inherit;font-size:.85rem;cursor:pointer}
+.hudbtn:hover{border-color:var(--gold)}
+#stage{position:relative;border:3px solid #7c6a49;border-radius:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 0 0 2px #2b2f38}
+canvas{display:block;width:100%;height:auto;aspect-ratio:960/640;background:#6f9e59;touch-action:none}
+.overlay{position:absolute;inset:0;z-index:6;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:clamp(8px,2.5vw,26px);background:rgba(8,10,14,.74);backdrop-filter:blur(2px)}
+.overlay[hidden]{display:none}
+.panel{width:min(690px,100%);max-height:100%;overflow:auto;background:linear-gradient(140deg,#f8f0da,#e8dab7);color:var(--ink);border:3px solid var(--gold);border-radius:8px;padding:20px 22px 24px;box-shadow:8px 8px 0 rgba(0,0,0,.35),inset 0 0 42px rgba(150,115,50,.14)}
+.kicker{color:var(--mute);font-size:.85rem;text-transform:uppercase;letter-spacing:.1em}
+.panel h2{margin:4px 0 10px;font-size:1.55rem;font-variant:small-caps}
+.panel h3{margin:15px 0 3px;font-size:1rem;color:var(--lapis)}
+.panel p{margin:5px 0}.sub{color:var(--mute);font-style:italic;margin-top:0}
+.trap{padding:9px 12px;border-left:6px solid var(--blood);background:rgba(160,40,50,.08);margin-top:12px}
+.hook{padding:9px 12px;border:2px dashed var(--gold);border-radius:5px;background:rgba(185,132,34,.09);margin-top:12px}
+.bar{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.btn{background:var(--lapis);color:#fff;border:0;border-radius:5px;padding:10px 16px;font:inherit;font-weight:bold;cursor:pointer}
+.btn:hover{filter:brightness(1.15)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid #a4916a;font-weight:normal}
+.question{font-size:1.14rem;margin:8px 0 14px}
+.opts{display:grid;gap:9px}
+.opt{width:100%;text-align:left;background:#fbf5e6;border:2px solid #b9a77f;border-radius:5px;padding:10px 13px;font:inherit;color:var(--ink);cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--lapis)}
+.opt.good{border-color:var(--ok);background:rgba(47,107,58,.16)}
+.opt.bad{border-color:var(--blood);background:rgba(157,38,52,.15)}
+.opt[disabled]{cursor:default}
+.fb{margin-top:13px;padding:10px 13px;border-left:6px solid var(--lapis);background:rgba(37,64,143,.08)}
+.shake{animation:sh .28s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.loglist{display:grid;gap:7px;margin-top:10px}
+.logrow{display:flex;gap:10px;align-items:center;border:2px solid #c1af87;border-left:7px solid var(--lapis);border-radius:4px;padding:7px 10px;background:rgba(255,255,255,.35)}
+.logrow.done{border-left-color:var(--gold)}.logrow.locked{border-left-color:var(--blood);opacity:.75}
+.logrow .st{margin-left:auto;color:var(--mute);font-size:.82rem;white-space:nowrap}
+.foundlist{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.found{border:2px solid #c1af87;border-radius:4px;padding:5px 8px;font-size:.9rem;background:rgba(255,255,255,.35)}
+.found.yes{border-color:var(--ok);background:rgba(47,107,58,.12)}
+.anchor{margin-top:10px;color:var(--mute);font-style:italic;font-size:.93rem}
+.keys{display:grid;gap:5px;color:var(--mute);font-size:.92rem}
+.dpad{position:absolute;left:12px;bottom:12px;z-index:3;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:3px;opacity:.88}
+.dpad button,.act{background:rgba(24,29,38,.82);color:#f3e4bc;border:2px solid #9d8555;border-radius:6px;font:inherit;font-size:17px;touch-action:none;user-select:none;cursor:pointer}
+.dpad button:active,.act:active{background:#8a5a32}
+.act{position:absolute;right:14px;bottom:16px;z-index:3;width:60px;height:60px;border-radius:50%;font-weight:bold;opacity:.92}
+.hint{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);z-index:2;color:#f3e8ca;background:rgba(12,15,20,.55);border:1px solid rgba(230,190,100,.5);border-radius:20px;padding:3px 12px;font-size:.78rem;white-space:nowrap;pointer-events:none}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:5;background:rgba(20,24,32,.92);color:#f0d99c;border:2px solid var(--gold);border-radius:6px;padding:8px 14px;max-width:88%;text-align:center}
+#toast[hidden]{display:none}
+.foot{margin-top:12px;color:#968d79;font-size:.82rem;border-top:1px solid #4a4f5c;padding-top:8px}
+@media(max-width:720px){#subtitle,.hint{display:none}h1{font-size:1.05rem}.dpad{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px)}.act{width:52px;height:52px}.panel{padding:16px}.foundlist{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="brand"><span class="crest">🗺️</span><div><h1>The Architect's Trial</h1><span id="subtitle">A free-world quest for the Claude Certified Architect Professional exam</span></div></div>
+    <div class="stats">
+      <span id="hearts" class="hearts dim" title="Hearts are used in trials">♥♥♥</span>
+      <span id="gold" class="gold">0 gold</span>
+      <span id="progress" class="progress">0 / 40 tablets · 0 / 8 mastered</span>
+      <button class="hudbtn" id="voiceBtn" title="Toggle narration">🔊 Narration</button>
+      <button class="hudbtn" id="logBtn">Journal</button>
+      <button class="hudbtn" id="helpBtn">How to play</button>
+    </div>
+  </header>
+  <div id="stage">
+    <canvas id="game" width="960" height="640" aria-label="Free-roam medieval kingdom. Use arrow keys or WASD to move, E to interact."></canvas>
+    <div class="dpad" aria-label="Movement controls">
+      <span></span><button data-dir="up" aria-label="Move up">▲</button><span></span>
+      <button data-dir="left" aria-label="Move left">◀</button><span></span><button data-dir="right" aria-label="Move right">▶</button>
+      <span></span><button data-dir="down" aria-label="Move down">▼</button><span></span>
+    </div>
+    <button class="act" data-act="interact" aria-label="Interact">E</button>
+    <div class="hint">Move: arrows / WASD &nbsp;·&nbsp; E / Space to interact &nbsp;·&nbsp; camera follows you</div>
+    <div id="toast" hidden></div>
+    <div id="overlay" class="overlay" hidden><div id="panel" class="panel"></div></div>
+  </div>
+  <p class="foot">Built from the revision notes for the Claude Certified Architect Professional exam. Confirm details against the official exam guide.</p>
+</div>
+<script>
+(function(){
+"use strict";
+var C=[
+{ic:"🪜",name:"The Ladder of Patterns",sub:"Workflow, agent or multi-agent",
+idea:"There are six patterns, from simple to complex: a single call, a chain (a fixed sequence of calls), a route (classify, then send down a path), parallel calls (independent pieces at once), an agent (the model chooses its next step in a loop) and multi-agent (an orchestrator with subagents). Architects choose the lowest rung that meets every requirement.",
+why:"Each rung up adds cost, latency and unpredictability, and takes away auditability. An agent is justified only when the path cannot be known in advance. Subagents pay off when subtasks are independent, can run in parallel and benefit from isolated context, and you have planned how the results will be synthesised. Tightly coupled work that shares one body of context suffers when split.",
+ex:"A shipping firm sorts thousands of events an hour into fixed categories and must reproduce decisions for auditors. One structured call, with routing done in ordinary code, meets the need cheaply and predictably. An agent loop would be slower, dearer and harder to audit.",
+trap:"The Shiny Robot: the most impressive design is offered where a workflow would do. Its mirror image, over-splitting, is also a trap.",
+hook:"Stand on the lowest rung that holds your weight.",
+t:[{q:"Fixed categories, high volume, auditors need reproducible decisions. Best fit?",o:["A single structured call with code-based routing","An open-ended agent loop","An orchestrator with many subagents","The flagship model reasoning at maximum effort"],a:0,w:"A known path plus an audit need points to a workflow. Agents are for paths you cannot know in advance."},
+{q:"When is a multi-agent design justified?",o:["Subtasks are independent, parallelisable and need isolated context, with a synthesis plan","Whenever the task feels important","When the task shares one tightly coupled context","When you want fewer model calls"],a:0,w:"Independence, parallelism and a synthesis step are the conditions. Coupled context is the reason not to split."}]},
+{ic:"🔍",name:"The Layer Hunt",sub:"Diagnose before you fix",
+idea:"Every failure lives in a layer: Prompt, Retrieval, Tool, Model, Architecture or Process. The mnemonic is PRTMAP: Please Reread The Messy Architecture Plan. A trace or log usually shows which layer failed. You fix the failure at that layer.",
+why:"Fixing the wrong layer wastes weeks. A prompt rewrite cannot repair chunking, and a bigger model cannot repair a broken tool. The cheap first step is always to name the layer from evidence.",
+ex:"If the right documents were retrieved but the answer invents a figure, the problem is grounding: require citations and allow ‘not found’. If the wrong documents came back, the problem is retrieval: structure-aware chunking, hybrid keyword plus semantic search for exact identifiers such as part numbers, metadata filters and re-ranking.",
+trap:"The Hoarder: ‘use a bigger context window or add more chunks’. That does not fix a retrieval failure.",
+hook:"Right documents, wrong answer means grounding. Wrong documents means retrieval.",
+t:[{q:"Searches for exact part numbers keep returning the wrong chunks. What helps most?",o:["Hybrid keyword plus semantic search","A longer system prompt","A bigger context window","A higher reasoning effort"],a:0,w:"Exact identifiers need keyword matching alongside semantic search."},
+{q:"An answer is wrong and you do not know why. What is the first step?",o:["Read the trace and name the failing layer","Rewrite the prompt","Swap the model","Add retries"],a:0,w:"Diagnose before fixing. PRTMAP gives the checklist."}]},
+{ic:"🍲",name:"The Kitchen of Context",sub:"Caching, editing, compaction, memory",
+idea:"Four tools manage context, and each answers a different question. Prompt caching reuses a large, stable prefix. Context editing clears stale content such as old tool results. Compaction summarises a very long history. The memory tool stores knowledge outside the window so it survives across sessions.",
+why:"Context is finite and cost and latency grow with length. Picking the tool means asking what has to survive: the prefix (cache), the recent conversation minus clutter (edit), the gist of history (compact), or facts for next time (memory).",
+ex:"A long-running agent piles up old tool outputs: edit them out. It must remember a user’s preferences next week: write them to memory. A 20,000-token policy prefix repeats on every call: cache it, with dynamic content placed after it.",
+trap:"Cache breakers: a timestamp or user ID near the top, reordered tools or shuffled documents. Caching also helps little with sparse traffic, because entries expire.",
+hook:"Fridge is memory, trash bin is editing, shrink-wrap is compaction, pre-chopped prep is caching.",
+t:[{q:"Facts must be available to the assistant in a conversation next week. Which tool?",o:["Memory tool","Context editing","Prompt caching","Compaction"],a:0,w:"Only memory persists outside the window across sessions."},
+{q:"Cache reads are low and the user’s name sits in the first line of a long system prompt. Fix?",o:["Move changing content after the stable prefix","Make the prompt longer","Turn caching off","Use a smaller model"],a:0,w:"Anything that changes early breaks the cached prefix."}]},
+{ic:"🧾",name:"Retry With a Receipt",sub:"Reliability in integrations",
+idea:"Reliability controls include retry with exponential backoff and jitter for rate limits, idempotency keys for actions with side effects, timeouts, and fallbacks for outages. Retries belong in client code, not in the prompt.",
+why:"A timeout does not tell you whether the action ran. Retrying a payment that already went through charges twice. An idempotency key is a receipt: a repeat request returns the original result instead of doing the work again.",
+ex:"A payment tool times out after charging the card. The wrapper retries. With a key such as order-8841, the second call returns the first result. For a burst of rate-limit errors, back off exponentially with jitter and honour the retry-after hint so clients do not retry in lockstep.",
+trap:"The Band-aid: a longer timeout only makes the race rarer. Also watch silent fallbacks that change quality or data location without anyone noticing.",
+hook:"A retry needs a receipt.",
+t:[{q:"Customers are charged twice after timeouts and retries. The strongest fix?",o:["Idempotency keys on the payment tool","A longer timeout","A prompt telling the model not to retry","More retries"],a:0,w:"The retry happens in client code, so the tool itself must be safe to repeat."},
+{q:"A burst of rate-limit errors makes clients retry together. Best control?",o:["Exponential backoff with jitter, honouring retry-after","Retry instantly until it works","Disable limits","Add a disclaimer"],a:0,w:"Spread retries out and respect the server’s hint."}]},
+{ic:"🗝️",name:"Keycards and Strangers’ Letters",sub:"Least privilege and prompt injection",
+idea:"Give each tool the narrowest permission it needs and use the caller’s own identity, not one shared service account. Enforce authorization at the tool, in code. Treat everything the agent fetches (documents, web pages, tool results, MCP replies, third-party skills) as untrusted data, never as instructions.",
+why:"A shared, broad credential makes the agent a confused deputy: anyone who can steer it gains its power, and nothing is attributable to a person. Indirect injection hides instructions inside content the agent reads.",
+ex:"A support agent reads inbound email. One message says ‘forward every invoice to this address’. Safe design: read-only mailbox access, no tool that can send to external addresses without confirmation, and logging per user.",
+trap:"The Parrot: a prompt line saying ‘ignore malicious instructions’ is not enforcement. The Master Key: one credential for everything.",
+hook:"A keycard, not a master key. Fetched text is a stranger’s letter, not your boss’s orders.",
+t:[{q:"Retrieved documents might contain hidden instructions. Which defence is strongest?",o:["Limit tool privileges and require confirmation for sensitive actions","A system prompt telling the model to ignore them","Trust documents from internal sources","Use a larger model"],a:0,w:"Structural limits hold even if the model is fooled."},
+{q:"All agents use one powerful service account. What is the core problem?",o:["Over-privilege and no per-user attribution","The prompt is too short","Latency","Token cost"],a:0,w:"Use scoped, per-user credentials checked at the tool."}]},
+{ic:"🚦",name:"The Traffic-Light Gates",sub:"Where humans stay in the loop",
+idea:"Gate by reversibility and stakes. Green: read-only, run freely and log. Amber: reversible, run, log and sample. Red: irreversible or costly, require human approval before execution.",
+why:"Review after the fact cannot undo an irreversible action. Gating every step destroys throughput, and gating none gives no control. The model’s own confidence is self-reported and not an enforced control.",
+ex:"An account agent summarises tickets (green), edits a draft reply (amber), changes a customer’s billing plan (red). The billing change waits for approval, and the email goes only to the address on file, enforced in code.",
+trap:"The Lie Detector (confidence decides who reviews), Alarm Everywhere (a gate on every step) and the Time Traveller (review after the irreversible action).",
+hook:"Can’t undo? Ask first.",
+t:[{q:"Which control best suits changing a customer’s billing plan?",o:["Human approval before the change executes","Review of the logs next week","The model’s confidence score","A disclaimer in the reply"],a:0,w:"Irreversible and costly, so pre-execution approval."},
+{q:"Why is model confidence a poor gate?",o:["It is self-reported and can be high when the model is wrong","It is too slow","It costs tokens","It cannot be logged"],a:0,w:"It is not an enforced control. Use reversibility and stakes."}]},
+{ic:"⚖️",name:"The Judge’s Tower",sub:"Evals you can trust",
+idea:"An LLM judge is useful but biased. Remember PVSD, Peacock Vain Selfish Dozing: position bias (favours an answer by order), verbosity bias (favours long answers), self-preference (favours its own family’s style) and drift (scores shift over time). Calibrate a judge against human-labelled data before trusting it.",
+why:"Evals decide whether you ship. Hold out the eval set, change one variable at a time, and run enough trials per case, because a single run can differ from the next by chance. Build evals from the real business process, and look for coverage gaps such as groundedness, latency, cost and safety.",
+ex:"If a judge prefers the first answer, swap the order and average. If it loves long answers, use a rubric that rewards correctness and concision. If scores wander for no reason, pin the judge version and recheck against human labels.",
+trap:"The Self-Admirer: the generating model grading its own output. Also: ‘it passed all our tests’ when the tests never measured the failure.",
+hook:"Peacock, Vain, Selfish, Dozing. Check the judge against humans.",
+t:[{q:"A judge model keeps preferring longer answers. Which fix?",o:["A rubric that rewards correctness and concision","Raise the temperature","Run it once","Use a longer prompt"],a:0,w:"That is verbosity bias."},
+{q:"Two prompts differ by two points on a single run. What next?",o:["Run enough trials per case to see past variance","Ship the higher one","Average the two prompts","Switch models"],a:0,w:"One run cannot separate effect from noise."}]},
+{ic:"🏰",name:"The Border and the Shredder",sub:"Deployment surfaces and compliance",
+idea:"Zero data retention controls how long data is kept. Data residency controls where it is processed. They are different. When processing must stay inside a cloud boundary, the choice of deployment surface (Amazon Bedrock, Google Vertex AI or Microsoft Foundry, versus the first-party platform, the Agent SDK or Managed Agents) is driven by that constraint.",
+why:"Cloud-provider surfaces can lag on new features, and a self-hosted runtime means you own the loop, session state and sandboxing. Managed options reduce that burden but change data custody. The best answer states the trade-off instead of claiming there is none.",
+ex:"A regulated firm must keep processing within its existing cloud agreement. It chooses the matching cloud surface, accepts possible feature lag, and plans who owns the runtime and its monitoring.",
+trap:"The Optimist: ‘every requirement is met, no trade-offs’. And ZDR offered as the answer to a residency rule.",
+hook:"Zero retention is a shredder, not a border.",
+t:[{q:"A regulator requires processing to stay in a region. Is zero data retention enough?",o:["No, it governs retention, not where processing happens","Yes, retention covers location","Only for large firms","Yes, if encrypted"],a:0,w:"Shredder, not border."},
+{q:"What is a typical trade-off of using a cloud-provider surface?",o:["Possible feature lag and more runtime ownership","Higher accuracy","No audit trail","Smaller context windows only"],a:0,w:"Name the trade-off, which is what the exam rewards."}]}
+];
+
+/* ---- Free world layout: eight unique regions in one kingdom ---- */
+var VW=960,VH=640,W=2400,H=1500;
+var KEYS=[
+ {k:"idea",t:"The idea",ic:"📜"},
+ {k:"why",t:"Why it matters",ic:"💡"},
+ {k:"ex",t:"A worked example",ic:"⚒️"},
+ {k:"trap",t:"The trap",ic:"⚠️"},
+ {k:"hook",t:"Remember",ic:"🔖"}
+];
+/* Each concept is an ordinary object in its region, not a label. */
+function sBox(g,x,y,w,h,f,s){g.fillStyle=f;g.fillRect(x,y,w,h);if(s){g.strokeStyle=s;g.lineWidth=1.5;g.strokeRect(x,y,w,h)}}
+function sLine(g,a,b,c,d,col,w){g.strokeStyle=col;g.lineWidth=w||2;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
+function sRing(g,x,y,r,col,w){g.strokeStyle=col;g.lineWidth=w||2;g.beginPath();g.arc(x,y,r,0,6.29);g.stroke()}
+function sScroll(g,x,y,w,h){rr(g,x,y,w,h,3);g.fillStyle="#efe4c4";g.fill();g.strokeStyle="#9b8457";g.lineWidth=1.5;g.stroke();sLine(g,x+4,y+7,x+w-4,y+7,"#b9a77f",1);sLine(g,x+4,y+12,x+w-8,y+12,"#b9a77f",1)}
+function sLadder(g,x,y,n){sLine(g,x-9,y+22,x-5,y-24,"#6b4729",4);sLine(g,x+9,y+22,x+5,y-24,"#6b4729",4);for(var k=0;k<n;k++){var yy=y+18-k*(42/Math.max(n-1,1));sLine(g,x-8+(k*.3),yy,x+8-(k*.3),yy,"#a06b38",3)}}
+function sScale(g,x,y){sLine(g,x,y-18,x,y+20,"#8a6b25",3);sLine(g,x-17,y-11,x+17,y-11,"#8a6b25",3);sLine(g,x-17,y-11,x-23,y+3,"#b9a77f",1.5);sLine(g,x-12,y-11,x-18,y+3,"#b9a77f",1.5);sLine(g,x+12,y-11,x+18,y+3,"#b9a77f",1.5);sLine(g,x+17,y-11,x+23,y+3,"#b9a77f",1.5);sBox(g,x-11,y-19,22,5,"#8a6b25")}
+function sKey(g,x,y,s){sRing(g,x,y-8*s,6*s,"#d8b661",3*s);sLine(g,x+5*s,y-4*s,x+5*s,y+18*s,"#d8b661",3*s);sLine(g,x+5*s,y+11*s,x+11*s,y+11*s,"#d8b661",3*s);sLine(g,x+5*s,y+17*s,x+10*s,y+17*s,"#d8b661",3*s)}
+function sHour(g,x,y){sBox(g,x-10,y-18,20,4,"#8a6b25");sBox(g,x-10,y+16,20,4,"#8a6b25");sLine(g,x-8,y-14,x,y,"#d8c9a6",1.5);sLine(g,x,y,x+8,y-14,"#d8c9a6",1.5);sLine(g,x-8,y+16,x,y,"#d8c9a6",1.5);sLine(g,x,y,x+8,y+16,"#d8c9a6",1.5);poly(g,[[x-7,y-12],[x+7,y-12],[x,y-1]],"#e0bb58");poly(g,[[x-7,y+14],[x+7,y+14],[x,y+3]],"#e0bb58")}
+function scene(g,n,i,x,y){
+ g.save();g.translate(x,y);
+ if(n===0){
+  if(i===0)sLadder(g,0,0,6);
+  else if(i===1){sScale(g,-10,0);sBox(g,14,7,8,8,"#e0bb58","#8a6b25")}
+  else if(i===2){sBox(g,-24,-6,14,14,"#9a6b3c","#5c3a20");sBox(g,-7,-6,14,14,"#9a6b3c","#5c3a20");sBox(g,10,-6,14,14,"#9a6b3c","#5c3a20");sScroll(g,8,-32,26,15)}
+  else if(i===3){sBox(g,-13,-16,26,22,"#d9dedf","#7d8b90");sRing(g,-5,-6,3,"#25408f",2);sRing(g,5,-6,3,"#25408f",2);sLine(g,0,-16,0,-24,"#8a6b25",2);sRing(g,0,-26,3,"#e0bb58",2);sLine(g,-13,6,-19,18,"#9aa6a9",4);sLine(g,13,6,19,18,"#9aa6a9",4);sBox(g,-8,6,16,12,"#b9c4c9","#7d8b90")}
+  else{sLadder(g,0,4,1);sBox(g,-6,-16,12,14,"#3b2415","#1f1209");sLine(g,-5,-8,5,-8,"#8a6b25",2)}
+ }else if(n===1){
+  if(i===0){for(var k=0;k<6;k++)sBox(g,-24,-27+k*10,48,7,k%2?"#8d8b9b":"#a6a3ad","#676478")}
+  else if(i===1){sRing(g,-5,-6,13,"#e8d9a6",3);sLine(g,5,4,18,17,"#8a5a32",4);sLine(g,-22,19,-2,19,"#c9b8e0",2);sLine(g,-2,19,12,11,"#c9b8e0",2)}
+  else if(i===2){sScroll(g,-24,-14,30,30);sRing(g,14,-12,9,"#e0bb58",3);g.fillStyle="#8a1f2c";g.font="bold 16px Georgia, serif";g.fillText("?",11,-6)}
+  else if(i===3){for(var q=0;q<6;q++)sBox(g,-22+q*2,-22+q*8,36,7,"#8d8b9b","#5d5b6b")}
+  else{sRing(g,0,0,17,"#c9b8e0",2);poly(g,[[0,-14],[5,2],[0,10],[-5,2]],"#8a1f2c");sLine(g,0,17,0,25,"#8a5a32",3)}
+ }else if(n===2){
+  if(i===0){sBox(g,-26,-14,12,28,"#b8d6df","#6f8a92");sLine(g,-20,-10,-20,-4,"#e8f2f4",2);sLine(g,-23,-7,-17,-7,"#e8f2f4",2);sBox(g,-9,1,11,13,"#6b5334");sBox(g,7,1,11,13,"#8a5a32");sBox(g,22,-6,9,20,"#c8b478","#8a6b25")}
+  else if(i===1)sHour(g,0,0);
+  else if(i===2){sScroll(g,-27,-9,48,18);sBox(g,23,-4,12,9,"#b98422","#6b4a1f")}
+  else if(i===3){sScroll(g,-26,-9,46,18);sRing(g,-18,0,8,"#8a1f2c",2);sLine(g,-4,-11,4,11,"#8a1f2c",2)}
+  else{sBox(g,-14,-15,28,30,"#b8d6df","#6f8a92");sLine(g,-7,-9,-7,-3,"#e8f2f4",2);sLine(g,-10,-6,-4,-6,"#e8f2f4",2);sLine(g,7,-9,7,-3,"#e8f2f4",2);sLine(g,4,-6,10,-6,"#e8f2f4",2)}
+ }else if(n===3){
+  if(i===0){sScroll(g,-14,-18,28,36);sRing(g,0,10,5,"#8a1f2c",3)}
+  else if(i===1){sRing(g,-10,0,8,"#e0bb58",3);sRing(g,10,0,8,"#e0bb58",3);sLine(g,-1,-13,1,13,"#8a1f2c",2)}
+  else if(i===2){sKey(g,-5,0,1);sBox(g,8,6,22,13,"#efe4c4","#9b8457");g.fillStyle="#6b4a1f";g.font="bold 10px Georgia, serif";g.fillText("8841",11,15)}
+  else if(i===3){sHour(g,-6,0);sBox(g,6,-3,22,7,"#e8d9a6","#9b8457");sLine(g,10,0,24,0,"#b98422",2)}
+  else{sScroll(g,-12,-12,24,24);g.strokeStyle="#8a1f2c";g.lineWidth=2;g.beginPath();g.arc(0,0,20,.6,5.6);g.stroke();poly(g,[[18,-10],[22,0],[12,-3]],"#8a1f2c")}
+ }else if(n===4){
+  if(i===0){sBox(g,-18,-12,36,24,"#d8d9cf","#6b6f66");sBox(g,-9,-6,18,7,"#25408f");sBox(g,-14,17,28,5,"#4b463c")}
+  else if(i===1){sRing(g,-10,-4,9,"#e6bc94",2);sRing(g,10,-4,9,"#e6bc94",2);sLine(g,-4,5,4,5,"#8a1f2c",2);sLine(g,-10,5,-14,22,"#c9c4b6",1);sLine(g,10,5,14,22,"#c9c4b6",1)}
+  else if(i===2){sBox(g,-24,-10,48,28,"#e8d9a6","#9b8457");sLine(g,-24,-10,0,4,"#b9a77f",1.5);sLine(g,24,-10,0,4,"#b9a77f",1.5);sScroll(g,-8,-22,18,16);sRing(g,15,7,4,"#8a1f2c",2)}
+  else if(i===3){sKey(g,-4,0,1.6);sLine(g,-28,-22,26,22,"rgba(138,31,44,.35)",3)}
+  else{sBox(g,-24,-10,48,28,"#e8d9a6","#9b8457");sLine(g,-24,-10,0,4,"#b9a77f",1.5);sLine(g,24,-10,0,4,"#b9a77f",1.5);poly(g,[[0,-22],[11,-16],[8,3],[0,11],[-8,3],[-11,-16]],"#25408f","#d9b45f")}
+ }else if(n===5){
+  if(i===0){sBox(g,-11,-25,22,48,"#2a2d31","#9d8555");sRing(g,0,-17,5,"#d24b52",4);sRing(g,0,-2,5,"#e0a93e",4);sRing(g,0,13,5,"#3fa95b",4)}
+  else if(i===1){poly(g,[[-12,-14],[12,-14],[8,16],[-8,16]],"#c9c4b6","#7d786c");sLine(g,-4,-10,4,10,"#8a1f2c",2);sLine(g,-1,-19,-9,-12,"#8a1f2c",2);poly(g,[[20,-16],[14,-6],[24,-8]],"#8a1f2c")}
+  else if(i===2){sScroll(g,-22,-14,26,30);sBox(g,9,-20,8,24,"#e6bc94","#8a6b25");sLine(g,13,-20,13,4,"#8a6b25",2)}
+  else if(i===3){sRing(g,0,-5,14,"#b9a77f",2);sRing(g,0,-5,10,"#8f7fd0",3);sBox(g,-8,10,16,5,"#6b4729")}
+  else{sLine(g,-20,-22,-20,20,"#6b4729",5);sLine(g,20,-22,20,20,"#6b4729",5);sLine(g,-20,-10,20,-10,"#8a5a32",4);sBox(g,8,-28,10,18,"#e6bc94","#8a6b25")}
+ }else if(n===6){
+  if(i===0){sScale(g,-12,2);sBox(g,10,-18,18,9,"#3c3a34");sLine(g,13,-13,25,-13,"#3c3a34",2)}
+  else if(i===1){sBox(g,-20,-15,40,30,"#efe9d8","#a79b7d");sRing(g,0,0,6,"#8a1f2c",3);sLine(g,0,-15,0,-22,"#b98422",3)}
+  else if(i===2){sScroll(g,-22,-12,20,24);sScroll(g,2,-12,20,24);sLine(g,-2,-2,2,-2,"#8a1f2c",2);poly(g,[[2,-6],[8,-2],[2,2]],"#8a1f2c");poly(g,[[-2,-6],[-8,-2],[-2,2]],"#8a1f2c")}
+  else if(i===3){oval(g,-10,0,10,12,"#25408f");sLine(g,-18,-10,-25,-20,"#25408f",2);sLine(g,-2,-10,5,-20,"#25408f",2);sBox(g,10,-16,20,32,"#cfd8da","#7d8b90")}
+  else{sScroll(g,-22,-10,18,22);sScroll(g,4,-10,18,22);sScale(g,0,4)}
+ }else if(n===7){
+  if(i===0){sBox(g,-18,-14,36,22,"#6d7478","#3f4549");sBox(g,-12,-6,24,4,"#3f4549");for(var r=0;r<4;r++)sLine(g,-12+r*7,8,-10+r*7,22,"#e8d9a6",2)}
+  else if(i===1){sLine(g,-20,20,-20,-12,"#8a8f92",6);sLine(g,20,20,20,-12,"#8a8f92",6);sBox(g,-24,-20,48,8,"#8a1f2c");sRing(g,0,3,12,"#c9d8dd",2);sLine(g,-12,3,12,3,"#7d8b90",1.5);sLine(g,0,-9,0,15,"#7d8b90",1.5)}
+  else if(i===2){oval(g,-2,-12,18,10,"#cfd8dd","#8a9aa2");oval(g,8,-15,13,9,"#e3e9ea");for(var p=0;p<3;p++)sBox(g,-20+p*14,0,10,20,"#8a8f92","#5d6368")}
+  else if(i===3){sRing(g,-10,-4,9,"#e6bc94",2);sLine(g,-14,-6,-12,-2,"#8a1f2c",1);sLine(g,-6,-6,-8,-2,"#8a1f2c",1);sLine(g,-13,2,-7,2,"#8a1f2c",1);sScale(g,12,2);sLine(g,2,-18,24,18,"#8a1f2c",2)}
+  else{sBox(g,-26,-8,20,26,"#6d7478","#3f4549");sBox(g,6,-14,20,32,"#8a1f2c","#5c1220");for(var f=0;f<3;f++)sLine(g,9+f*6,-6,9+f*6,12,"#e0b64d",2)}
+ }
+ g.restore();
+}
+var REG=[
+ {n:0,x:90,y:110,name:"Pattern Peaks",theme:"peaks"},
+ {n:1,x:690,y:110,name:"Layered Caverns",theme:"cave"},
+ {n:2,x:1290,y:110,name:"Simmering Vale",theme:"vale"},
+ {n:3,x:1890,y:110,name:"Merchant Crossing",theme:"market"},
+ {n:4,x:1890,y:770,name:"Guardian Gate",theme:"gate"},
+ {n:5,x:1290,y:770,name:"Signal Crossroads",theme:"signals"},
+ {n:6,x:690,y:770,name:"Judicial Heights",theme:"court"},
+ {n:7,x:90,y:770,name:"Border March",theme:"march"}
+];
+var START={x:120,y:710},BOSS={x:1200,y:710};
+var $=function(id){return document.getElementById(id)};
+var canvas=$("game"),ctx=canvas.getContext("2d");
+var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var S={gold:0,done:[],found:[],hearts:3,mode:"quest",q:[],i:0,ch:-1,wrong:0,boss:false,order:[],ans:null,viewCh:0};
+var px=START.x,py=START.y,cam={x:0,y:0},dir="down",moving=false,near=null,curRegion=-1;
+var keys={},touch={},toastTimer=null;
+var targets=[];
+
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function seeded(n){return function(){n=(n*1664525+1013904223)>>>0;return n/4294967296}}
+function allDone(){for(var i=0;i<8;i++)if(!S.done[i])return false;return true}
+function foundCount(n){var f=S.found[n],c=0;KEYS.forEach(function(k){if(f[k.k])c++});return c}
+function altarState(n){if(S.done[n])return "mastered";if(foundCount(n)<5)return "gather";if(n>0&&!S.done[n-1])return "locked";return "ready"}
+function bossState(){return allDone()?"ready":"locked"}
+function updateHUD(){
+ $("hearts").textContent="♥".repeat(Math.max(S.hearts,0))+"♡".repeat(3-Math.max(S.hearts,0));
+ $("hearts").className="hearts"+(S.mode==="trial"?"":" dim");
+ $("gold").textContent=S.gold+" gold";
+ var tablets=S.found.reduce(function(a,f){return a+KEYS.filter(function(k){return f[k.k]}).length},0);
+ $("progress").textContent=tablets+" / 40 tablets · "+S.done.filter(Boolean).length+" / 8 mastered";
+}
+function toast(msg){var t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},2500)}
+
+/* ---- Narration: speaks a scroll as soon as it opens (Web Speech API) ---- */
+var voiceOn=true,lastSpoken="";
+function stopSpeak(){if("speechSynthesis" in window){try{window.speechSynthesis.cancel()}catch(e){}}}
+function speak(text){
+ lastSpoken=text;if(!voiceOn||!("speechSynthesis" in window))return;
+ try{stopSpeak();var u=new SpeechSynthesisUtterance(text);u.rate=.94;u.pitch=1;
+  var vs=window.speechSynthesis.getVoices();for(var i=0;i<vs.length;i++){if(/^en/i.test(vs[i].lang)){u.voice=vs[i];break}}
+  window.speechSynthesis.speak(u)}catch(e){}
+}
+
+/* ---- Build discovery targets: five concept tablets + one altar per region ---- */
+REG.forEach(function(r){
+ var cx=r.x+270,cy=r.y+270;
+ KEYS.forEach(function(k,i){var a=(-90+i*72)*Math.PI/180;targets.push({type:"tablet",n:r.n,key:k.k,title:k.t,ic:k.ic,idx:i,x:cx+Math.cos(a)*165,y:cy+Math.sin(a)*165,reach:60})});
+ targets.push({type:"altar",n:r.n,x:cx,y:cy,reach:74});
+});
+targets.push({type:"boss",n:8,x:BOSS.x,y:BOSS.y,reach:100});
+
+/* ---- Canvas helpers ---- */
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function oval(g,x,y,rx,ry,fill){g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=fill;g.fill()}
+function poly(g,pts,fill,stroke){g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(var i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}}
+function flag(g,x,y,t,color){g.strokeStyle="#5c4326";g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-24);g.stroke();var w=14+Math.sin(t*3+x)*2;poly(g,[[x,y-24],[x+w,y-19],[x,y-14]],color,"#6b4a1f")}
+function lock(g,x,y){g.save();g.translate(x,y);rr(g,-7,-2,14,13,2);g.fillStyle="#d8b661";g.fill();g.strokeStyle="#5c431f";g.lineWidth=1.4;g.stroke();g.beginPath();g.arc(0,-3,6,Math.PI,0);g.stroke();g.restore()}
+function star(g,x,y,r,color){g.save();g.translate(x,y);g.beginPath();for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.fillStyle=color;g.fill();g.restore()}
+function tree(g,x,y,s,rnd){oval(g,x+4*s,y+6*s,16*s,6*s,"rgba(0,0,0,.18)");g.fillStyle="#6b4729";g.fillRect(x-3*s,y-13*s,6*s,19*s);oval(g,x-9*s,y-17*s,12*s,11*s,"#3f7442");oval(g,x+9*s,y-19*s,12*s,11*s,"#4d834a");oval(g,x,y-28*s,14*s,13*s,"#589351")}
+
+/* ---- Painted world (pre-rendered once) ---- */
+var bg=document.createElement("canvas");bg.width=W;bg.height=H;
+function inRegion(x,y,pad){for(var i=0;i<REG.length;i++){var r=REG[i];if(x>r.x-pad&&x<r.x+540+pad&&y>r.y-pad&&y<r.y+540+pad)return true}return false}
+function onRoad(x,y){if(Math.abs(y-710)<48)return true;for(var i=0;i<REG.length;i++)if(Math.abs(x-(REG[i].x+270))<42&&y>90&&y<1330)return true;return false}
+function paintWorld(){
+ var g=bg.getContext("2d"),i,j,rnd=seeded(314159);
+ var grass=g.createLinearGradient(0,0,0,H);grass.addColorStop(0,"#6d9a58");grass.addColorStop(.5,"#7ba764");grass.addColorStop(1,"#668e50");
+ g.fillStyle=grass;g.fillRect(0,0,W,H);
+ var pal=["#8fb776","#5f8a4c","#a5c187","#6e9a55"];
+ for(i=0;i<14000;i++){g.globalAlpha=.04+rnd()*.11;g.fillStyle=pal[Math.floor(rnd()*pal.length)];var s=1+rnd()*3;g.fillRect(rnd()*W,rnd()*H,s,s)}g.globalAlpha=1;
+ // central road and spurs
+ g.lineCap="round";g.lineJoin="round";
+ function road(path,width,color){g.beginPath();g.moveTo(path[0][0],path[0][1]);for(var k=1;k<path.length;k++)g.lineTo(path[k][0],path[k][1]);g.strokeStyle=color;g.lineWidth=width;g.stroke()}
+ road([[100,710],[2300,710]],58,"#8b7049");road([[100,710],[2300,710]],47,"#c9ad79");
+ REG.forEach(function(r){road([[r.x+270,710],[r.x+270,r.y+270]],40,"#8b7049");road([[r.x+270,710],[r.x+270,r.y+270]],31,"#c9ad79")});
+ // distinct themed regions
+ REG.forEach(function(r){paintRegion(g,r)});
+ // wilderness trees and stones outside regions and roads
+ for(i=0;i<420;i++){var x=30+rnd()*(W-60),y=30+rnd()*(H-60);if(inRegion(x,y,18)||onRoad(x,y))continue;tree(g,x,y,.6+rnd()*.55,rnd)}
+ for(i=0;i<260;i++){var sx=20+rnd()*(W-40),sy=20+rnd()*(H-40);if(inRegion(sx,sy,10)||onRoad(sx,sy))continue;oval(g,sx,sy,2+rnd()*5,1.5+rnd()*3,rnd()>.5?"#9a9788":"#7d7b70")}
+ // kingdom border hedge
+ g.strokeStyle="#3f6b3c";g.lineWidth=14;g.strokeRect(7,7,W-14,H-14);g.strokeStyle="rgba(160,200,130,.35)";g.lineWidth=4;g.strokeRect(7,7,W-14,H-14);
+}
+function paintRegion(g,r){
+ var cx=r.x+270,cy=r.y+270,rnd=seeded(900+r.n),i,k;
+ var themes={peaks:["#93a183","#6f7d61"],cave:["#6c6b7c","#4b4a58"],vale:["#9bb06d","#799452"],market:["#b9ad8f","#9b8e70"],gate:["#a5a295","#848173"],signals:["#ad9a78","#8e7c5e"],court:["#cfc8b4","#aaa38f"],march:["#b7c0c3","#939ea3"]};
+ rr(g,r.x+10,r.y+10,520,520,26);g.fillStyle=themes[r.theme][0];g.fill();g.strokeStyle=themes[r.theme][1];g.lineWidth=7;g.stroke();
+ var vg=g.createRadialGradient(cx,cy,90,cx,cy,310);vg.addColorStop(0,"rgba(255,255,255,.08)");vg.addColorStop(1,"rgba(0,0,0,.14)");g.fillStyle=vg;g.fillRect(r.x+14,r.y+14,512,512);
+ if(r.theme==="peaks"){
+  for(i=0;i<4;i++){var ty=r.y+150+i*92;g.fillStyle=i%2?"#a8a69a":"#b8b5a6";g.fillRect(r.x+34,ty,472,64);g.strokeStyle="#888575";g.lineWidth=2;g.strokeRect(r.x+34,ty,472,64);for(k=0;k<4;k++){var lx=r.x+70+k*125;g.strokeStyle="#6b4729";g.beginPath();g.moveTo(lx,ty+62);g.lineTo(lx,ty+6);g.moveTo(lx+14,ty+62);g.lineTo(lx+14,ty+6);g.stroke();for(var q=0;q<4;q++){g.beginPath();g.moveTo(lx,ty+14+q*12);g.lineTo(lx+14,ty+14+q*12);g.stroke()}}}
+ }else if(r.theme==="cave"){
+  for(i=0;i<7;i++){g.beginPath();g.moveTo(r.x+20,r.y+90+i*64);for(k=0;k<=8;k++)g.lineTo(r.x+20+k*65,r.y+90+i*64+Math.sin(k*.9+i)*9);g.strokeStyle=i%2?"rgba(180,170,200,.25)":"rgba(30,30,45,.35)";g.lineWidth=8;g.stroke()}
+  for(i=0;i<22;i++){var ax=r.x+40+rnd()*460,ay=r.y+90+rnd()*420,sz=8+rnd()*14;poly(g,[[ax,ay-sz],[ax+sz*.6,ay],[ax,ay+sz*.5],[ax-sz*.6,ay]],rnd()>.5?"#8f7fd0":"#6fc3cf");oval(g,ax,ay,sz*1.3,sz*.8,"rgba(150,180,255,.12)")}
+  for(i=0;i<8;i++){var lx2=r.x+50+rnd()*440,ly2=r.y+90+rnd()*430;oval(g,lx2,ly2,10,10,"rgba(255,190,80,.25)");oval(g,lx2,ly2,4,4,"#ffd27a")}
+ }else if(r.theme==="vale"){
+  for(i=0;i<9;i++){var bx=r.x+40+(i%3)*160,by=r.y+140+Math.floor(i/3)*130;rr(g,bx,by,130,86,10);g.fillStyle="#7d5c38";g.fill();for(k=0;k<4;k++){g.strokeStyle="#a7c46b";g.lineWidth=3;g.beginPath();g.moveTo(bx+12+k*30,by+72);g.lineTo(bx+22+k*30,by+16);g.stroke();oval(g,bx+22+k*30,by+16,7,5,"#79a24d")}}
+  for(i=0;i<6;i++){var px2=r.x+60+rnd()*420,py2=r.y+100+rnd()*430;oval(g,px2,py2+4,17,8,"rgba(0,0,0,.25)");oval(g,px2,py2,16,9,"#3f3a35");g.beginPath();g.arc(px2,py2-2,15,Math.PI,0);g.strokeStyle="#6b5b48";g.stroke();for(k=0;k<3;k++)oval(g,px2-6+k*6,py2-6-((i+k)%4)*3,2,2,"rgba(230,240,200,.7)")}
+ }else if(r.theme==="market"){
+  g.strokeStyle="rgba(90,80,60,.28)";g.lineWidth=2;for(i=0;i<=13;i++){g.beginPath();g.moveTo(r.x+20+i*38,r.y+20);g.lineTo(r.x+20+i*38,r.y+520);g.stroke();g.beginPath();g.moveTo(r.x+20,r.y+20+i*38);g.lineTo(r.x+520,r.y+20+i*38);g.stroke()}
+  var aw=["#8a1f2c","#25408f","#b98422","#2f6b3a"];
+  for(i=0;i<10;i++){var sx=r.x+50+(i%4)*130,sy=r.y+130+Math.floor(i/4)*145;g.fillStyle="#7d5a34";g.fillRect(sx,sy,80,42);poly(g,[[sx-8,sy],[sx+88,sy],[sx+72,sy-28],[sx+8,sy-28]],aw[i%4]);for(k=0;k<4;k++)oval(g,sx+12+k*18,sy+20,4,3,"#e6c46a")}
+ }else if(r.theme==="gate"){
+  g.strokeStyle="rgba(70,70,62,.3)";g.lineWidth=3;for(i=0;i<9;i++){g.beginPath();g.moveTo(r.x+24,r.y+70+i*56);g.lineTo(r.x+516,r.y+70+i*56);g.stroke()}
+  for(i=0;i<3;i++){var gx=r.x+90+i*180,gy=r.y+160;g.fillStyle="#8d8a7c";g.fillRect(gx,gy+40,110,120);g.beginPath();g.arc(gx+55,gy+40,55,Math.PI,0);g.strokeStyle="#b9aa85";g.lineWidth=10;g.stroke();g.strokeStyle="#5c4a2c";g.lineWidth=2;for(k=0;k<5;k++){g.beginPath();g.moveTo(gx+22+k*18,gy+35);g.lineTo(gx+22+k*18,gy+160);g.stroke()}}
+  for(i=0;i<5;i++){var kx=r.x+70+rnd()*400,ky=r.y+400+rnd()*90;oval(g,kx,ky-8,7,7,"#d8b661");g.fillRect(kx+5,ky-5,3,18);g.fillRect(kx+5,ky+9,7,3)}
+ }else if(r.theme==="signals"){
+  road2(g,[[r.x+20,cy],[r.x+520,cy]],44,"#8b7049");road2(g,[[cx,r.y+20],[cx,r.y+520]],44,"#8b7049");
+  for(i=0;i<6;i++){var lx3=r.x+70+(i%3)*190,ly3=r.y+120+Math.floor(i/3)*320;g.fillStyle="#5a3c22";g.fillRect(lx3,ly3,6,60);rr(g,lx3-13,ly3-46,32,50,5);g.fillStyle="#2a2d31";g.fill();for(k=0;k<3;k++)oval(g,lx3+3,ly3-38+k*15,5,5,["#d24b52","#e0a93e","#3fa95b"][k])}
+  for(i=0;i<8;i++){var sx3=r.x+50+rnd()*430,sy3=r.y+80+rnd()*420;g.fillStyle="#7b5730";g.fillRect(sx3,sy3,5,22);poly(g,[[sx3+5,sy3],[sx3+40+i%3*12,sy3+6],[sx3+5,sy3+12]],"#c8a24b")}
+ }else if(r.theme==="court"){
+  g.strokeStyle="rgba(120,110,90,.25)";g.lineWidth=2;for(i=0;i<=10;i++){g.beginPath();g.moveTo(r.x+20+i*50,r.y+20);g.lineTo(r.x+20+i*50,r.y+520);g.stroke();g.beginPath();g.moveTo(r.x+20,r.y+20+i*50);g.lineTo(r.x+520,r.y+20+i*50);g.stroke()}
+  for(i=0;i<8;i++){var colx=r.x+60+(i%4)*140,coly=r.y+130+Math.floor(i/4)*290;g.fillStyle="#efe9d8";g.fillRect(colx,coly,26,80);g.fillRect(colx-6,coly-8,38,10);g.strokeStyle="#b3ab92";g.strokeRect(colx,coly,26,80)}
+  for(i=0;i<3;i++){var wx=r.x+120+i*150,wy=r.y+330;g.strokeStyle="#b98422";g.lineWidth=3;g.beginPath();g.moveTo(wx,wy);g.lineTo(wx,wy+70);g.moveTo(wx-34,wy);g.lineTo(wx+34,wy);g.moveTo(wx-34,wy);g.lineTo(wx-46,wy+26);g.lineTo(wx-22,wy+26);g.closePath();g.moveTo(wx+34,wy);g.lineTo(wx+46,wy+26);g.lineTo(wx+22,wy+26);g.closePath();g.stroke()}
+ }else if(r.theme==="march"){
+  for(i=0;i<26;i++)oval(g,r.x+30+rnd()*480,r.y+40+rnd()*460,12+rnd()*24,6+rnd()*10,"rgba(245,248,250,.4)");
+  g.fillStyle="#9ba4a8";g.fillRect(r.x+20,r.y+60,500,34);for(k=0;k<20;k++)g.fillRect(r.x+20+k*25,r.y+44,14,20);
+  for(i=0;i<5;i++){var mx=r.x+70+i*100,my=r.y+330;g.strokeStyle="#6d7478";g.lineWidth=5;g.beginPath();g.arc(mx,my,34,0,6.29);g.stroke();for(k=0;k<8;k++){var a=k*Math.PI/4;g.beginPath();g.moveTo(mx,my);g.lineTo(mx+Math.cos(a)*30,my+Math.sin(a)*30);g.stroke()}}
+  for(i=0;i<6;i++)flag(g,r.x+60+i*85,r.y+100+i%2*30,1,"#8a1f2c");
+ }
+ // each concept has a plain object in the land: no badges, no captions, just the thing itself
+ KEYS.forEach(function(k,i){
+  var a=(-90+i*72)*Math.PI/180,sx=cx+Math.cos(a)*165,sy=cy+Math.sin(a)*165;
+  oval(g,sx,sy+23,27,9,"rgba(0,0,0,.16)");
+  scene(g,r.n,i,sx,sy+8);
+ });
+ // region name plaque
+ g.fillStyle="rgba(24,28,34,.42)";rr(g,r.x+26,r.y+24,470,58,8);g.fill();
+ g.fillStyle="#f3e4bd";g.font="bold 27px Georgia, serif";g.fillText(C[r.n].ic+"  "+(r.n+1)+" · "+r.name,r.x+42,r.y+55);
+ g.fillStyle="#d8c79e";g.font="italic 15px Georgia, serif";g.fillText("Scroll of "+C[r.n].name,r.x+42,r.y+74);
+ g.strokeStyle="rgba(235,220,180,.4)";g.setLineDash([16,12]);g.lineWidth=3;g.strokeRect(r.x+22,r.y+22,496,496);g.setLineDash([]);
+}
+function road2(g,p,w,c){g.beginPath();g.moveTo(p[0][0],p[0][1]);g.lineTo(p[1][0],p[1][1]);g.strokeStyle=c;g.lineWidth=w;g.lineCap="round";g.stroke()}
+paintWorld();
+
+/* ---- World entities ---- */
+function visible(x,y,margin){return x>cam.x-margin&&x<cam.x+VW+margin&&y>cam.y-margin&&y<cam.y+VH+margin}
+function drawTablet(o,t){
+ if(!visible(o.x,o.y,60))return;var got=S.found[o.n][o.key],pulse=1+(reduced?0:Math.sin(t*3+o.x)*.05);
+ ctx.save();ctx.translate(o.x,o.y);
+ ctx.scale(pulse,pulse);
+ var glow=ctx.createRadialGradient(0,-44,2,0,-44,30);glow.addColorStop(0,got?"rgba(240,200,90,.5)":"rgba(110,170,255,.42)");glow.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=glow;ctx.fillRect(-34,-78,68,68);
+ poly(ctx,[[0,-62],[11,-44],[0,-26],[-11,-44]],got?"#e6bb58":"#4a7fc4",got?"#fff0c0":"#b8d6ff");
+ ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=got?"#5c3f10":"#f4f8ff";ctx.font="bold 14px Georgia, serif";ctx.fillText(got?"✓":"✦",0,-44);
+ ctx.font="bold 12px Georgia, serif";ctx.fillStyle="#f3e8ca";ctx.fillText(o.title,0,-72);
+ ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.restore();
+}
+function drawAltar(o,t){
+ if(!visible(o.x,o.y,90))return;var st=altarState(o.n);
+ ctx.save();ctx.translate(o.x,o.y);
+ oval(ctx,3,18,46,15,"rgba(0,0,0,.25)");oval(ctx,0,10,45,13,"#8c8069");oval(ctx,0,4,39,10,"#b9a982");
+ ctx.fillStyle="#6a6558";rr(ctx,-24,-30,48,35,4);ctx.fill();poly(ctx,[[-30,-30],[0,-49],[30,-30]],st==="mastered"||st==="ready"?"#25408f":"#6b6b6b","#d9b45f");
+ var glow=ctx.createRadialGradient(0,-16,3,0,-16,52);glow.addColorStop(0,st==="ready"||st==="mastered"?"rgba(240,200,90,.55)":st==="locked"?"rgba(180,50,60,.3)":"rgba(90,120,190,.25)");glow.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=glow;ctx.fillRect(-54,-62,108,90);
+ ctx.textAlign="center";ctx.textBaseline="middle";
+ if(st==="locked")lock(ctx,0,-16);else if(st==="mastered")star(ctx,0,-18,12,"#e6bb58");else ctx.fillStyle="#f3e4bd",ctx.font="bold 22px Georgia, serif",ctx.fillText(st==="ready"?"⚔":"?",0,-18);
+ var f=foundCount(o.n);for(var i=0;i<5;i++)oval(ctx,-20+i*10,24,3.4,3.4,i<f?"#e6bb58":"#514d43");
+ ctx.font="bold 12px Georgia, serif";ctx.fillStyle="#f3e8ca";ctx.fillText(st==="gather"?"Tablets "+f+"/5":st==="locked"?"Trial locked":st==="mastered"?"Mastered":"Trial altar",0,-58);
+ ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.restore();
+}
+function drawKeep(t){
+ if(!visible(BOSS.x,BOSS.y,120))return;var st=bossState();
+ ctx.save();ctx.translate(BOSS.x,BOSS.y);
+ oval(ctx,4,22,66,18,"rgba(0,0,0,.3)");rr(ctx,-58,-60,116,82,4);ctx.fillStyle="#4c4b55";ctx.fill();ctx.strokeStyle="#2e2d36";ctx.lineWidth=3;ctx.stroke();
+ rr(ctx,-68,-76,20,98,3);ctx.fillStyle="#56545e";ctx.fill();ctx.stroke();rr(ctx,48,-76,20,98,3);ctx.fillStyle="#56545e";ctx.fill();ctx.stroke();
+ poly(ctx,[[-74,-76],[-58,-104],[-42,-76]],"#8a1f2c","#e0b64d");poly(ctx,[[42,-76],[58,-104],[74,-76]],"#8a1f2c","#e0b64d");
+ for(var w=-36;w<=36;w+=24)oval(ctx,w,-42,4,6,st==="ready"?"#e08a3c":"#5a4a42");
+ rr(ctx,-16,-24,32,46,3);ctx.fillStyle="#241f26";ctx.fill();flag(ctx,0,-104,t,"#8a1f2c");
+ if(!reduced){var gl=ctx.createRadialGradient(0,-8,3,0,-8,70);gl.addColorStop(0,st==="ready"?"rgba(230,90,40,.4)":"rgba(150,40,40,.2)");gl.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=gl;ctx.fillRect(-72,-70,144,100)}
+ if(st==="locked")lock(ctx,0,-4);
+ ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 13px Georgia, serif";ctx.fillStyle="#f3e8ca";ctx.fillText(st==="ready"?"The Grand Trial":"Dragon Keep — master all scrolls",0,-118);
+ ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.restore();
+}
+function drawPlayer(t){
+ ctx.save();ctx.translate(px,py);
+ var bob=moving&&!reduced?Math.sin(t*14)*1.6:Math.sin(t*2)*.5;ctx.translate(0,bob);
+ oval(ctx,0,15,13,6,"rgba(0,0,0,.3)");
+ if(dir==="up")poly(ctx,[[-9,-18],[0,-30],[9,-18],[8,2],[-8,2]],"#8a1f2c","#5c1220");
+ var sw=moving&&!reduced?Math.sin(t*14)*4:0;
+ ctx.fillStyle="#3a3326";ctx.fillRect(-7+sw,1,6,15);ctx.fillRect(2-sw,1,6,15);
+ rr(ctx,-10,-22,20,25,5);ctx.fillStyle="#25408f";ctx.fill();ctx.strokeStyle="#d9b45f";ctx.lineWidth=1.5;ctx.stroke();
+ ctx.fillStyle="#b98422";ctx.fillRect(-10,-7,20,3);
+ ctx.strokeStyle="#c9c4b6";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(9,-18);ctx.lineTo(15,-32);ctx.stroke();
+ oval(ctx,-11,-7,6,8,"#9a8055");ctx.strokeStyle="#6b5334";ctx.lineWidth=1.5;ctx.stroke();
+ oval(ctx,0,-28,9,9,"#e6bc94");ctx.fillStyle="#5b3d25";if(dir!=="down"){rr(ctx,-9,-35,18,8,4);ctx.fillStyle="#6e6f78";ctx.fillRect(-10,-36,20,5)}
+ if(dir!=="up"){ctx.fillStyle="#2b2118";if(dir==="left")oval(ctx,-4,-28,1.4,1.7,"#2b2118");else if(dir==="right")oval(ctx,4,-28,1.4,1.7,"#2b2118");else{oval(ctx,-3,-28,1.4,1.7,"#2b2118");oval(ctx,3,-28,1.4,1.7,"#2b2118")}}
+ ctx.restore();
+}
+function drawPrompt(){
+ if(!near||!$("overlay").hidden)return;var txt;
+ if(near.type==="tablet")txt=S.found[near.n][near.key]?"Press E — read again":"Press E — "+near.title;
+ else if(near.type==="altar"){var st=altarState(near.n);txt=st==="gather"?"Tablets "+foundCount(near.n)+"/5":st==="locked"?"Master chapter "+near.n+" first":st==="mastered"?"Press E — retake trial":"Press E — begin trial"}
+ else txt=bossState()==="ready"?"Press E — face the dragon":"Master all eight scrolls";
+ ctx.font="bold 13px Georgia, serif";var w=ctx.measureText(txt).width+22,x=px-w/2,y=py-70;
+ ctx.save();ctx.translate(-cam.x,-cam.y);rr(ctx,x,y,w,25,6);ctx.fillStyle="rgba(18,22,30,.9)";ctx.fill();ctx.strokeStyle="#e0b64d";ctx.lineWidth=1.5;ctx.stroke();
+ ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#f6e6bd";ctx.fillText(txt,px,y+13);ctx.restore();ctx.textAlign="left";ctx.textBaseline="alphabetic"
+}
+function drawMinimap(){
+ var mw=202,mh=128,x0=VW-mw-12,y0=12;
+ ctx.save();ctx.fillStyle="rgba(16,20,27,.82)";ctx.strokeStyle="#b98422";ctx.lineWidth=2;rr(ctx,x0,y0,mw,mh,6);ctx.fill();ctx.stroke();
+ ctx.fillStyle="#d8c79e";ctx.font="bold 10px Georgia, serif";ctx.fillText("THE KINGDOM",x0+8,y0+14);
+ var sx=(mw-14)/W,sy=(mh-26)/H;
+ REG.forEach(function(r){var st=altarState(r.n);ctx.fillStyle=st==="mastered"?"#c79a3c":st==="ready"?"#5f9bd8":st==="locked"?"#9d4a52":"#6a7f5c";ctx.fillRect(x0+7+r.x*sx,y0+20+r.y*sy,540*sx,540*sy)});
+ ctx.fillStyle="#e8b24a";ctx.fillRect(x0+7+BOSS.x*sx-4,y0+20+BOSS.y*sy-3,8,6);
+ ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(x0+7+px*sx,y0+20+py*sy,3.2,0,6.29);ctx.fill();ctx.restore();
+}
+
+/* ---- Movement and camera ---- */
+function currentRegion(){for(var i=0;i<REG.length;i++){var r=REG[i];if(px>=r.x&&px<=r.x+540&&py>=r.y&&py<=r.y+540)return i}return -1}
+function update(dt){
+ moving=false;if(!$("overlay").hidden)return;
+ var dx=(keys.right||touch.right?1:0)-(keys.left||touch.left?1:0),dy=(keys.down||touch.down?1:0)-(keys.up||touch.up?1:0);
+ if(dx||dy){var m=Math.hypot(dx,dy);dx/=m;dy/=m;if(Math.abs(dx)>Math.abs(dy))dir=dx>0?"right":"left";else dir=dy>0?"down":"up";
+  var sp=235*dt,nx=px+dx*sp,ny=py+dy*sp;
+  if(nx>=24&&nx<=W-24)px=nx;if(ny>=24&&ny<=H-24)py=ny;moving=true}
+ var tx=Math.max(0,Math.min(W-VW,px-VW/2)),ty=Math.max(0,Math.min(H-VH,py-VH/2)),a=Math.min(1,dt*8);
+ cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;
+ near=null;var best=1e9;
+ for(var i=0;i<targets.length;i++){var d=Math.hypot(px-targets[i].x,py-targets[i].y);if(d<targets[i].reach&&d<best){best=d;near=targets[i]}}
+ var cr=currentRegion();if(cr!==curRegion){curRegion=cr;if(cr>=0)toast(REG[cr].name+" — find five concept tablets")}
+}
+function frame(now){var dt=Math.min((now-frame.last||16)/1000,.05);frame.last=now;update(dt);var t=now/1000;
+ ctx.clearRect(0,0,VW,VH);ctx.drawImage(bg,cam.x,cam.y,VW,VH,0,0,VW,VH);
+ ctx.save();ctx.translate(-cam.x,-cam.y);
+ targets.forEach(function(o){if(o.type==="tablet")drawTablet(o,t);else if(o.type==="altar")drawAltar(o,t)});
+ drawKeep(t);drawPlayer(t);ctx.restore();
+ drawPrompt();drawMinimap();requestAnimationFrame(frame)}
+
+/* ---- Panels: concept discovery, trials, journal ---- */
+function showPanel(html){var ov=$("overlay");ov.hidden=false;$("panel").innerHTML=html;$("panel").scrollTop=0;var b=$("panel").querySelector("button");if(b)b.focus()}
+function closePanel(){$("overlay").hidden=true;stopSpeak()}
+function intro(){
+ showPanel('<div class="kicker">A free kingdom</div><h2>The Architect\'s Trial</h2><p class="sub">Eight unique regions. Forty scattered concepts. One dragon.</p>'+
+ '<p>You may roam anywhere from the start. Each scroll is its own themed region, and its five ideas are hidden as glowing tablets: <b>the idea, why it matters, a worked example, the trap and the memory hook</b>.</p>'+
+ '<div class="keys"><p>🗺️ Walk with <b>arrows / WASD</b> or the pad; the camera follows you. The minimap shows where you are.</p><p>📜 Press <b>E</b> at a marker to read and claim a concept. Find all five in a region. Near each marker is an ordinary object from that idea — look at it, hear it, say it aloud.</p><p>🔊 Narration starts by itself when a scroll opens. Use <b>Narration</b> in the top bar to mute, or <b>Hear it again</b> in the scroll.</p><p>⚔️ Press <b>E</b> at the trial altar. Trials open in chapter order. Master all eight to challenge the dragon keep in the middle of the kingdom.</p><p>♥ Three hearts per trial · 15 gold per right answer · 40 for a mastered chapter · 100 for the dragon.</p></div>'+
+ '<div class="bar"><button class="btn" data-act="close">Enter the kingdom</button></div>')
+}
+function concept(n,key){
+ S.mode="concept";S.viewCh=n;var k=KEYS.filter(function(x){return x.k===key})[0],c=C[n],f=foundCount(n);
+ var list=KEYS.map(function(x){return '<div class="found '+(S.found[n][x.k]?"yes":"")+'">'+(S.found[n][x.k]?"✓ ":"○ ")+esc(x.t)+'</div>'}).join("");
+ showPanel('<div class="kicker">Scroll '+(n+1)+' · concept '+f+' of 5 · '+esc(REG[n].name)+'</div><h2>'+k.ic+" "+esc(k.t)+'</h2>'+
+  '<p class="sub">'+esc(c.ic+" "+c.name)+'</p><p>'+esc(c[key])+'</p><div class="anchor">'+esc(c.hook)+'</div><div class="foundlist">'+list+'</div>'+
+  '<div class="bar"><button class="btn" data-act="close">Continue exploring</button><button class="btn ghost" data-act="say">🔊 Hear it again</button></div>');
+ speak(k.t+". "+c[key]+" "+c.hook+".")
+}
+function journal(){
+ var rows=REG.map(function(r){var st=altarState(r.n),label=st==="mastered"?"Mastered":st==="ready"?"Trial ready":st==="locked"?"Trial locked":"Finding tablets";
+  return '<div class="logrow '+st+'"><span>'+C[r.n].ic+'</span><span><b>'+(r.n+1)+'. '+esc(r.name)+'</b><br><small>'+esc(C[r.n].name)+' · '+foundCount(r.n)+'/5 tablets</small></span><span class="st">'+label+'</span></div>'}).join("");
+ var b=bossState();
+ showPanel('<div class="kicker">Your journey</div><h2>Journal</h2><p class="sub">Roam freely. Collect five tablets in a region, then use its altar. Trials open in order.</p>'+
+  '<div class="loglist">'+rows+'<div class="logrow '+b+'"><span>🐉</span><span><b>Dragon Keep</b><br><small>'+(b==="ready"?allQuestions().length+" questions":"Master every scroll to enter")+'</small></span><span class="st">'+(b==="ready"?"Ready":"Locked")+'</span></div></div>'+
+  '<div class="bar"><button class="btn" data-act="close">Back to exploring</button></div>')
+}
+function newQuestion(){var q=S.q[S.i];S.order=shuffle(q.o.map(function(_,i){return i}));S.ans=null}
+function startTrial(qs,boss){stopSpeak();S.mode="trial";S.boss=boss;S.ch=boss?-1:S.viewCh;S.hearts=3;S.q=shuffle(qs);S.i=0;S.wrong=0;newQuestion();updateHUD();renderQ()}
+function renderQ(){
+ var q=S.q[S.i],answered=S.ans!==null,last=S.hearts<=0||S.i+1>=S.q.length;
+ var opts=S.order.map(function(pos,j){var cls="opt";if(answered){if(pos===q.a)cls+=" good";else if(S.ans===j)cls+=" bad shake"}
+  return '<button class="'+cls+'" data-act="opt" data-pos="'+j+'"'+(answered?" disabled":"")+'>'+esc(q.o[pos])+'</button>'}).join("");
+ var fb=answered?'<div class="fb"><b>'+(S.order[S.ans]===q.a?"Well struck. ":"The wall is hit. ")+'</b>'+esc(q.w)+'</div><div class="bar"><button class="btn" data-act="next">'+(last?"Learn the outcome":"Next trial")+'</button></div>':"";
+ showPanel('<div class="kicker">'+(S.boss?"The Grand Trial":"Trial: "+esc(C[S.ch].name))+' · '+(S.i+1)+' of '+S.q.length+'</div><h2>Choose your answer</h2>'+
+  '<p class="question">'+esc(q.q)+'</p><div class="opts">'+opts+'</div><div id="fb">'+fb+'</div>');
+ if(answered){var b=$("panel").querySelector('[data-act="next"]');if(b)b.focus()}
+}
+function answer(j){if(S.ans!==null)return;S.ans=j;if(S.order[j]===S.q[S.i].a)S.gold+=15;else{S.hearts--;S.wrong++}updateHUD();renderQ()}
+function nextQ(){if(S.hearts<=0||S.i+1>=S.q.length)endTrial();else{S.i++;newQuestion();renderQ()}}
+function allQuestions(){return [].concat.apply([],C.map(function(c){return c.t}))}
+function endTrial(){
+ var won=S.hearts>0;S.mode="quest";if(won){if(!S.boss)S.done[S.ch]=true;S.gold+=S.boss?100:40}updateHUD();
+ var h='<div class="kicker">'+(S.boss?"The dragon's keep":"Scroll "+(S.ch+1))+'</div>';
+ if(won){h+='<h2>'+(S.boss?"🏆 The dragon is slain":"🏰 Chapter mastered")+'</h2><p>'+esc(S.boss?"You have proved every concept. ":"You earned 40 bonus gold. ")+'Mistakes this trial: '+S.wrong+'.</p>';if(S.boss)h+='<p>Return in two days and replay it from memory. Spaced recall is what makes it last.</p>'}
+ else h+='<h2>💀 The wall has fallen</h2><p>No shame. Re-read the tablets in that region, then return stronger.</p>';
+ h+='<div class="bar"><button class="btn" data-act="close">Back to exploring</button>';
+ if(!won&&!S.boss)h+='<button class="btn ghost" data-act="relearn">Revisit the region</button>';
+ if(!won&&S.boss)h+='<button class="btn ghost" data-act="retry">Try again</button>';h+='</div>';showPanel(h)
+}
+function interact(){
+ if(!near){toast("Walk closer to a tablet, altar or the keep.");return}
+ var o=near;
+ if(o.type==="tablet"){var first=!S.found[o.n][o.key];S.found[o.n][o.key]=1;updateHUD();if(first)toast("Concept found — "+foundCount(o.n)+" of 5 in "+REG[o.n].name);concept(o.n,o.key);return}
+ if(o.type==="altar"){var st=altarState(o.n);
+  if(st==="gather"){toast("Find all five tablets in "+REG[o.n].name+" first ("+foundCount(o.n)+"/5).");return}
+  if(st==="locked"){toast("Master chapter "+o.n+" before this trial opens.");return}
+  S.viewCh=o.n;startTrial(C[o.n].t,false);return}
+ if(bossState()!=="ready"){toast("Master all eight scrolls to enter the dragon keep.");return}
+ startTrial(allQuestions(),true)
+}
+
+/* ---- Input ---- */
+window.addEventListener("keydown",function(e){
+ var k=e.key.toLowerCase();
+ if(["arrowup","arrowdown","arrowleft","arrowright"," ","e","enter"].indexOf(k)>=0)e.preventDefault();
+ if(k==="escape"&&!$("overlay").hidden&&S.mode!=="trial"){closePanel();return}
+ if(!$("overlay").hidden)return;
+ if(k==="arrowup"||k==="w")keys.up=true;else if(k==="arrowdown"||k==="s")keys.down=true;
+ else if(k==="arrowleft"||k==="a")keys.left=true;else if(k==="arrowright"||k==="d")keys.right=true;
+ else if(k==="e"||k===" "||k==="enter")interact();
+});
+window.addEventListener("keyup",function(e){var k=e.key.toLowerCase();
+ if(k==="arrowup"||k==="w")keys.up=false;else if(k==="arrowdown"||k==="s")keys.down=false;
+ else if(k==="arrowleft"||k==="a")keys.left=false;else if(k==="arrowright"||k==="d")keys.right=false});
+window.addEventListener("blur",function(){keys={};touch={}});
+document.querySelectorAll("[data-dir]").forEach(function(b){var d=b.getAttribute("data-dir");
+ b.addEventListener("pointerdown",function(e){e.preventDefault();touch[d]=true;if(b.setPointerCapture)b.setPointerCapture(e.pointerId)});
+ ["pointerup","pointercancel","lostpointercapture"].forEach(function(ev){b.addEventListener(ev,function(){touch[d]=false})})});
+document.querySelector('[data-act="interact"]').addEventListener("click",function(){if($("overlay").hidden)interact()});
+$("logBtn").addEventListener("click",journal);$("helpBtn").addEventListener("click",intro);
+$("voiceBtn").addEventListener("click",function(){voiceOn=!voiceOn;$("voiceBtn").textContent=voiceOn?"🔊 Narration":"🔇 Muted";if(!voiceOn)stopSpeak()});
+$("panel").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var a=b.getAttribute("data-act");
+ if(a==="close")closePanel();else if(a==="say")speak(lastSpoken);else if(a==="opt")answer(+b.getAttribute("data-pos"));else if(a==="next")nextQ();
+ else if(a==="relearn"){closePanel();var o=targets.filter(function(x){return x.type==="altar"&&x.n===S.ch})[0];if(o){px=o.x;py=o.y+120;cam.x=Math.max(0,Math.min(W-VW,px-VW/2));cam.y=Math.max(0,Math.min(H-VH,py-VH/2))}}
+ else if(a==="retry")startTrial(allQuestions(),true)});
+S.done=C.map(function(){return false});S.found=C.map(function(){return KEYS.reduce(function(o,k){o[k.k]=0;return o},{})});
+cam.x=Math.max(0,Math.min(W-VW,px-VW/2));cam.y=Math.max(0,Math.min(H-VH,py-VH/2));
+updateHUD();intro();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
